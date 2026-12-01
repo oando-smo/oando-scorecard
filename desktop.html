@@ -4,10 +4,49 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Group Corporate Scorecard (Digital-WIP)</title>
+<meta name="theme-color" content="#2E3092">
+<meta name="description" content="Oando Group Corporate Scorecard">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Scorecard">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <style>
-  html, body { margin: 0; height: 100%; background: #F4F5FA; overflow: hidden; font-family: Arial, Helvetica, sans-serif; }
-  .frame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
-  .frame.waiting { visibility: hidden; }
+  html, body { margin: 0; height: 100%; background: #2E3092; overflow: hidden; font-family: Helvetica, Arial, sans-serif; }
+  #bar { position: absolute; left: 0; right: 0; top: 0; z-index: 5; background: #2E3092; color: #fff;
+         padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+         box-shadow: 0 2px 6px rgba(15,17,60,.25); }
+  .row { display: flex; align-items: center; height: 52px; gap: 6px; padding: 0 12px; box-sizing: border-box; }
+  .brand { display: flex; align-items: center; gap: 10px; color: #fff; flex: 1 1 auto; min-width: 0; }
+  .brand i { width: 28px; height: 28px; border-radius: 8px; flex: none; background: linear-gradient(135deg, #F26B3A, #E0582A);
+             display: flex; align-items: center; justify-content: center; }
+  .brand i svg { width: 16px; height: 16px; }
+  .brand b { font-size: 17px; letter-spacing: .01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sw { flex: none; display: flex; background: rgba(255,255,255,.14); border-radius: 999px; padding: 3px; margin-left: 8px; }
+  .sw button { border: 0; background: transparent; color: #D9DAF5; font: 700 13px Helvetica, Arial, sans-serif; padding: 6px 12px;
+               border-radius: 999px; cursor: pointer; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .sw button.on { background: #F26B3A; color: #fff; }
+  .sw svg { width: 15px; height: 15px; }
+  .rl { flex: none; border: 0; background: rgba(255,255,255,.14); color: #fff; width: 34px; height: 34px; border-radius: 50%;
+        cursor: pointer; display: flex; align-items: center; justify-content: center; margin-left: 6px; }
+  .rl svg { width: 17px; height: 17px; }
+  .rl.spin svg { animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #stage { position: absolute; left: 0; right: 0; bottom: 0; background: #F4F5FA; }
+  .frame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #F4F5FA; }
+  .frame.hide { visibility: hidden; }
+  #load { position: absolute; left: 50%; top: 40%; transform: translate(-50%,-50%); color: #5A5D80; font-size: 14px; display: none; text-align: center; }
+  #load.show { display: block; }
+  #load i { display: block; width: 34px; height: 34px; margin: 0 auto 10px; border: 3px solid #D9DAF5; border-top-color: #2E3092; border-radius: 50%; animation: spin .9s linear infinite; }
+  /* narrow screens: shorter bar, icon only switch */
+  body.ph .row { height: 46px; }
+  body.ph .brand b { font-size: 16px; }
+  body.ph .sw button span { display: none; }
+  body.ph .sw button { padding: 6px 10px; }
   #gate { position: absolute; inset: 0; z-index: 10; display: none; align-items: center; justify-content: center;
           background: #F4F5FA; padding: 16px; box-sizing: border-box; overflow: auto; }
   #gate.show { display: flex; }
@@ -16,7 +55,7 @@
   .card h1 { margin: 0 0 8px; font-size: 22px; color: #2E3092; }
   .card p { margin: 0 0 14px; font-size: 15px; line-height: 1.45; }
   .btn { display: block; width: 100%; box-sizing: border-box; text-align: center; border: 0; border-radius: 10px;
-         padding: 14px 16px; font-size: 16px; font-weight: 700; cursor: pointer; text-decoration: none; }
+         padding: 14px 16px; font-size: 16px; font-weight: 700; cursor: pointer; text-decoration: none; font-family: inherit; }
   .btn.main { background: #2E3092; color: #fff; }
   .btn.alt { background: #EEF0F6; color: #2E3092; margin-top: 10px; }
   details { margin-top: 16px; font-size: 14px; line-height: 1.5; }
@@ -28,6 +67,18 @@
 </style>
 </head>
 <body>
+<div id="bar">
+  <div class="row">
+    <div class="brand"><i><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="1.5" fill="#fff"/></svg></i><b>Oando Scorecard</b></div>
+    <div class="sw" id="sw">
+      <button data-v="desktop" title="Desktop view"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span>Desktop</span></button>
+      <button data-v="mobile" title="Mobile view"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg><span>Mobile</span></button>
+    </div>
+    <button class="rl" id="rl" title="Refresh report"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/></svg></button>
+  </div>
+</div>
+<div id="stage"><div id="load"><i></i>Loading report</div></div>
+
 <div id="gate">
   <div class="card">
     <h1>Oando Scorecard</h1>
@@ -35,17 +86,22 @@
     <button class="btn main" id="accept">Accept cookies and open report</button>
     <a class="btn alt" id="direct" target="_blank" rel="noopener">Open report directly in Power BI</a>
     <details id="help">
-      <summary>Report stuck on a sign in screen? Chrome and Edge fix</summary>
-      <p style="margin-top:8px">Chrome and Edge can block the cookies a framed Power BI report needs. Allow them once for this page:</p>
-      <p><b>Chrome</b></p>
+      <summary>Report stuck on a sign in screen?</summary>
+      <p style="margin-top:8px"><b>iPhone or iPad</b></p>
       <ol>
-        <li>Open <code id="c1">chrome://settings/cookies</code><button class="copy" data-copy="chrome://settings/cookies">Copy</button> in a new tab.</li>
+        <li>Open Settings, then Safari (or Apps, then Safari).</li>
+        <li>Turn off Prevent Cross-Site Tracking, then open this page again.</li>
+        <li>Or use Open report directly in Power BI above, which opens the Power BI app if it is installed.</li>
+      </ol>
+      <p style="margin-top:12px"><b>Chrome</b></p>
+      <ol>
+        <li>Open <code>chrome://settings/cookies</code><button class="copy" data-copy="chrome://settings/cookies">Copy</button> in a new tab.</li>
         <li>Under Sites allowed to use third party cookies, choose Add.</li>
         <li>Enter <code>oando-smo.github.io</code> and tick Including third party cookies on this site, then Add.</li>
       </ol>
       <p style="margin-top:12px"><b>Edge</b></p>
       <ol>
-        <li>Open <code id="c2">edge://settings/privacy</code><button class="copy" data-copy="edge://settings/privacy">Copy</button> in a new tab.</li>
+        <li>Open <code>edge://settings/privacy</code><button class="copy" data-copy="edge://settings/privacy">Copy</button> in a new tab.</li>
         <li>Under Tracking prevention, open Exceptions and add <code>oando-smo.github.io</code>.</li>
         <li>Open <code>edge://settings/content/cookies</code><button class="copy" data-copy="edge://settings/content/cookies">Copy</button>, and under Allow add <code>[*.]powerbi.com</code> and <code>[*.]microsoftonline.com</code>.</li>
       </ol>
@@ -53,53 +109,115 @@
     </details>
   </div>
 </div>
-<iframe class="frame" id="f0" title="Oando Scorecard" allowfullscreen></iframe>
 
 <script>
   // Power BI secure embed link (reportEmbed?reportId=...&autoAuth=true&ctid=...)
   var BASE = "https://app.powerbi.com/reportEmbed?reportId=9e13d13a-4d49-4e5d-bfec-ecefa5ce1fe9&autoAuth=true&ctid=a3329a53-02fd-4abb-94cd-6d1b954419f6&filterPaneEnabled=false&navContentPaneEnabled=false";
   // Landing pages: internal page names (the last part of the page URL in the Power BI Service).
-  // Leave a value empty to open the report on its default page.
   var PAGES = { desktop: "f53aa1188d01355548ce", mobile: "e1ae4ecf0015a6108e07" };
   var FORCE = "desktop";   // "" = pick by device, or "desktop" / "mobile"
 
-  function isPhone() {
+  function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
+
+  // Device check. Foldables and dual screen phones (Samsung Galaxy Z Fold, Google Pixel Fold,
+  // Microsoft Surface Duo) get the desktop view, as do tablets, iPads and anything with a short side over 600 px
+  var FOLD = /SM-F9\d\d|Galaxy Z Fold|Pixel Fold|Surface Duo/i;
+  function phoneByUA() {
     var ua = navigator.userAgent || "";
-    if (/Android.+Mobile|iPhone|iPod|Windows Phone|Mobile Safari/i.test(ua) && !/iPad|Tablet/i.test(ua)) return true;
-    var small = Math.min(screen.width, screen.height) <= 600;
+    if (FOLD.test(ua) || /iPad|Tablet/i.test(ua)) return false;
+    var shortSide = Math.min(screen.width, screen.height);
+    if (shortSide > 600) return false;
+    if (/Android.+Mobile|iPhone|iPod|Windows Phone|Mobile Safari/i.test(ua)) return true;
     var touch = window.matchMedia && window.matchMedia("(pointer:coarse)").matches;
-    return small && touch;
+    return shortSide <= 600 && touch;
   }
-  function pickView() {
+  // Every fresh open picks the view by device (no memory of the last session).
+  // Chrome on Android hides the phone model in the user agent, so ask for it separately
+  function detectView() {
     var q = "";
     try { q = new URLSearchParams(location.search).get("view") || ""; } catch (e) {}
-    if (q === "desktop" || q === "mobile") return q;
-    if (FORCE === "desktop" || FORCE === "mobile") return FORCE;
-    return isPhone() ? "mobile" : "desktop";
+    if (q === "desktop" || q === "mobile") return Promise.resolve(q);
+    if (FORCE === "desktop" || FORCE === "mobile") return Promise.resolve(FORCE);
+    var guess = phoneByUA() ? "mobile" : "desktop";
+    var uad = navigator.userAgentData;
+    if (guess === "mobile" && uad && uad.getHighEntropyValues) {
+      var ask = uad.getHighEntropyValues(["model"]).then(function (v) { return FOLD.test(v.model || "") ? "desktop" : "mobile"; }, function () { return guess; });
+      var timeout = new Promise(function (r) { setTimeout(function () { r(guess); }, 600); });
+      return Promise.race([ask, timeout]);
+    }
+    return Promise.resolve(guess);
   }
-  var VIEW = pickView();
-  var REPORT_URL = BASE + (PAGES[VIEW] ? "&pageName=" + PAGES[VIEW] : "");
 
+  var VIEW = "desktop";
+  function urlFor(view) { return BASE + (PAGES[view] ? "&pageName=" + PAGES[view] : ""); }
+
+  // ---- bar ----
+  var stage = document.getElementById("stage"), loadMsg = document.getElementById("load");
+  function placeStage() { stage.style.top = document.getElementById("bar").offsetHeight + "px"; }
+  function layout() { document.body.classList.toggle("ph", window.innerWidth < 600); placeStage(); }
+  function markBar() {
+    var s = document.querySelectorAll("#sw button");
+    for (var j = 0; j < s.length; j++) s[j].classList.toggle("on", s[j].getAttribute("data-v") === VIEW);
+    document.getElementById("direct").href = urlFor(VIEW);
+  }
+
+  // ---- frames: each view loads once and stays loaded, so the Desktop and Mobile switch is instant after the first visit ----
+  var frames = {}, started = false;
+  function newFrame(view) {
+    var f = document.createElement("iframe");
+    f.className = "frame hide"; f.title = "Oando Scorecard"; f.allowFullscreen = true;
+    f.src = urlFor(view) + "&t=" + Date.now();
+    stage.appendChild(f);
+    return f;
+  }
+  function show() {
+    var rec = frames[VIEW];
+    for (var v in frames) frames[v].el.classList.toggle("hide", v !== VIEW || !frames[v].ready);
+    loadMsg.classList.toggle("show", !rec || !rec.ready);
+  }
+  function makeFrame(view) {
+    var rec = { el: newFrame(view), ready: false, next: null };
+    rec.el.onload = function () { rec.ready = true; show(); };
+    return rec;
+  }
+  function open() {
+    if (!started) return;
+    if (!frames[VIEW]) frames[VIEW] = makeFrame(VIEW);
+    show(); markBar();
+  }
+
+  // Refresh: load a fresh copy behind the current one and swap when it is ready, so the screen never goes blank.
+  // The other view is dropped so it loads fresh the next time it is chosen.
+  function refresh() {
+    if (!started) return;
+    for (var v in frames) if (v !== VIEW) { frames[v].el.remove(); if (frames[v].next) frames[v].next.remove(); delete frames[v]; }
+    var rec = frames[VIEW]; if (!rec || rec.next) return;
+    if (!rec.ready) { rec.el.src = urlFor(VIEW) + "&t=" + Date.now(); return; }
+    var btn = document.getElementById("rl"); btn.classList.add("spin");
+    var f = newFrame(VIEW); rec.next = f;
+    var done = false;
+    var swap = function () {
+      if (done || rec.next !== f) return; done = true;
+      rec.el.remove(); rec.el = f; rec.next = null; rec.ready = true;
+      btn.classList.remove("spin"); show();
+    };
+    f.onload = function () { setTimeout(swap, 8000); };
+    setTimeout(swap, 45000);
+  }
+
+  // ---- clicks ----
+  document.getElementById("bar").addEventListener("click", function (e) {
+    var s = e.target.closest("#sw button"); if (s) { VIEW = s.getAttribute("data-v"); open(); return; }
+    if (e.target.closest("#rl")) refresh();
+  });
+  window.addEventListener("resize", layout);
+
+  // ---- cookie card ----
   var KEY = "oando-scorecard-cookies-ok";
-  function ok() { try { return localStorage.getItem(KEY) === "1"; } catch (e) { return false; } }
-  function remember() { try { localStorage.setItem(KEY, "1"); } catch (e) {} }
-  var wantHelp = /[?&]help=1/.test(location.search);
-
-  var current = document.getElementById("f0");
   var gate = document.getElementById("gate");
-  var started = false;
-  document.getElementById("direct").href = REPORT_URL;
-
-  function start() {
-    if (started) return;
-    started = true;
-    gate.classList.remove("show");
-    current.src = REPORT_URL;
-  }
-
-  // No auto refresh: the report loads once; viewers reload the page for newer data
-
-  document.getElementById("accept").onclick = function () { remember(); start(); };
+  var wantHelp = /[?&]help=1/.test(location.search);
+  function start() { if (started) return; started = true; gate.classList.remove("show"); open(); }
+  document.getElementById("accept").onclick = function () { store(KEY, "1"); start(); };
   var copies = document.querySelectorAll("button.copy");
   for (var i = 0; i < copies.length; i++) {
     copies[i].onclick = function () {
@@ -108,11 +226,12 @@
     };
   }
 
-  if (ok() && !wantHelp) { start(); }
-  else {
-    gate.classList.add("show");
-    if (wantHelp) document.getElementById("help").open = true;
-  }
+  layout();
+  detectView().then(function (v) {
+    VIEW = v; markBar();
+    if (store(KEY) === "1" && !wantHelp) start();
+    else { gate.classList.add("show"); if (wantHelp) document.getElementById("help").open = true; }
+  });
 </script>
 </body>
 </html>
