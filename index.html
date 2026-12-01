@@ -20,20 +20,20 @@
   #bar { position: absolute; left: 0; right: 0; top: 0; z-index: 5; background: #2E3092; color: #fff;
          padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
          box-shadow: 0 2px 6px rgba(15,17,60,.25); }
-  .row { display: flex; align-items: center; height: 52px; gap: 6px; padding: 0 12px; box-sizing: border-box; }
-  .brand { display: flex; align-items: center; gap: 10px; color: #fff; flex: 1 1 auto; min-width: 0; }
-  .brand i { width: 28px; height: 28px; border-radius: 8px; flex: none; background: linear-gradient(135deg, #F26B3A, #E0582A);
+  .row { display: flex; align-items: center; height: 36px; gap: 6px; padding: 0 10px; box-sizing: border-box; }
+  .brand { display: flex; align-items: center; gap: 8px; color: #fff; flex: 1 1 auto; min-width: 0; }
+  .brand i { width: 22px; height: 22px; border-radius: 6px; flex: none; background: linear-gradient(135deg, #F26B3A, #E0582A);
              display: flex; align-items: center; justify-content: center; }
-  .brand i svg { width: 16px; height: 16px; }
-  .brand b { font-size: 17px; letter-spacing: .01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .sw { flex: none; display: flex; background: rgba(255,255,255,.14); border-radius: 999px; padding: 3px; margin-left: 8px; }
-  .sw button { border: 0; background: transparent; color: #D9DAF5; font: 700 13px Helvetica, Arial, sans-serif; padding: 6px 12px;
+  .brand i svg { width: 13px; height: 13px; }
+  .brand b { font-size: 15px; letter-spacing: .01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sw { flex: none; display: flex; background: rgba(255,255,255,.14); border-radius: 999px; padding: 2px; margin-left: 8px; }
+  .sw button { border: 0; background: transparent; color: #D9DAF5; font: 700 12px Helvetica, Arial, sans-serif; padding: 4px 11px;
                border-radius: 999px; cursor: pointer; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
   .sw button.on { background: #F26B3A; color: #fff; }
-  .sw svg { width: 15px; height: 15px; }
-  .rl { flex: none; border: 0; background: rgba(255,255,255,.14); color: #fff; width: 34px; height: 34px; border-radius: 50%;
+  .sw svg { width: 13px; height: 13px; }
+  .rl { flex: none; border: 0; background: rgba(255,255,255,.14); color: #fff; width: 26px; height: 26px; border-radius: 50%;
         cursor: pointer; display: flex; align-items: center; justify-content: center; margin-left: 6px; }
-  .rl svg { width: 17px; height: 17px; }
+  .rl svg { width: 14px; height: 14px; }
   .rl.spin svg { animation: spin 1s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
   #stage { position: absolute; left: 0; right: 0; bottom: 0; background: #F4F5FA; }
@@ -43,10 +43,10 @@
   #load.show { display: block; }
   #load i { display: block; width: 34px; height: 34px; margin: 0 auto 10px; border: 3px solid #D9DAF5; border-top-color: #2E3092; border-radius: 50%; animation: spin .9s linear infinite; }
   /* narrow screens: shorter bar, icon only switch */
-  body.ph .row { height: 46px; }
-  body.ph .brand b { font-size: 16px; }
+  body.ph .row { height: 34px; }
+  body.ph .brand b { font-size: 14px; }
   body.ph .sw button span { display: none; }
-  body.ph .sw button { padding: 6px 10px; }
+  body.ph .sw button { padding: 4px 9px; }
   #gate { position: absolute; inset: 0; z-index: 10; display: none; align-items: center; justify-content: center;
           background: #F4F5FA; padding: 16px; box-sizing: border-box; overflow: auto; }
   #gate.show { display: flex; }
