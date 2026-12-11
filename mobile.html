@@ -3,141 +3,183 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Group Corporate Scorecard (Digital-WIP)</title>
+<title>Group Corporate Scorecard | Oando</title>
+<meta name="description" content="Oando Oando Scorecard">
 <meta name="theme-color" content="#2E3092">
-<meta name="description" content="Oando Group Corporate Scorecard">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Scorecard">
+<meta name="apple-mobile-web-app-title" content="Oando Scorecard">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
-<link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <style>
-  html, body { margin: 0; height: 100%; background: #2E3092; overflow: hidden; font-family: Helvetica, Arial, sans-serif; }
+  html, body { margin: 0; height: 100%; background: #2E3092; overflow: hidden; font-family: Helvetica, Arial, sans-serif; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   #bar { position: absolute; left: 0; right: 0; top: 0; z-index: 5; background: #2E3092; color: #fff;
          padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
          box-shadow: 0 2px 6px rgba(15,17,60,.25); }
-  .row { display: flex; align-items: center; height: 36px; gap: 6px; padding: 0 10px; box-sizing: border-box; }
-  .brand { display: flex; align-items: center; gap: 8px; color: #fff; flex: 1 1 auto; min-width: 0; }
-  .brand i { width: 22px; height: 22px; border-radius: 6px; flex: none; background: linear-gradient(135deg, #F26B3A, #E0582A);
-             display: flex; align-items: center; justify-content: center; }
-  .brand i svg { width: 13px; height: 13px; }
+  .row { display: flex; align-items: center; height: 38px; gap: 6px; padding: 0 10px; box-sizing: border-box; }
+  .brand { display: flex; align-items: center; gap: 8px; color: #fff; text-decoration: none; flex: 1 1 auto; min-width: 0; }
+  .brand img { width: 24px; height: 24px; border-radius: 6px; display: block; flex: none; }
   .brand b { font-size: 15px; letter-spacing: .01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .sw { flex: none; display: flex; background: rgba(255,255,255,.14); border-radius: 999px; padding: 2px; margin-left: 8px; }
   .sw button { border: 0; background: transparent; color: #D9DAF5; font: 700 12px Helvetica, Arial, sans-serif; padding: 4px 11px;
                border-radius: 999px; cursor: pointer; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
   .sw button.on { background: #F26B3A; color: #fff; }
   .sw svg { width: 13px; height: 13px; }
-  .rl { flex: none; border: 0; background: rgba(255,255,255,.14); color: #fff; width: 26px; height: 26px; border-radius: 50%;
-        cursor: pointer; display: flex; align-items: center; justify-content: center; margin-left: 6px; }
+  .rl, .me { flex: none; border: 0; background: rgba(255,255,255,.14); color: #fff; width: 28px; height: 28px; border-radius: 50%;
+        cursor: pointer; display: flex; align-items: center; justify-content: center; margin-left: 6px; padding: 0; }
   .rl svg { width: 14px; height: 14px; }
   .rl.spin svg { animation: spin 1s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
+  #menu { position: absolute; z-index: 9; right: 8px; display: none; background: #fff; border-radius: 12px; box-shadow: 0 6px 22px rgba(15,17,60,.25);
+          padding: 12px; min-width: 220px; color: #3B3E6B; font-size: 13px; }
+  #menu.show { display: block; }
+  #menu .who { margin-bottom: 10px; line-height: 1.4; word-break: break-all; }
+  #menu .who b { color: #2E3092; }
+  #menu button { width: 100%; border: 0; border-radius: 8px; padding: 9px 12px; background: #EEF0F6; color: #2E3092; font: 700 13px Helvetica, Arial, sans-serif; cursor: pointer; }
   #stage { position: absolute; left: 0; right: 0; bottom: 0; background: #F4F5FA; }
   .frame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #F4F5FA; }
   .frame.hide { visibility: hidden; }
   #load { position: absolute; left: 50%; top: 40%; transform: translate(-50%,-50%); color: #5A5D80; font-size: 14px; display: none; text-align: center; }
   #load.show { display: block; }
   #load i { display: block; width: 34px; height: 34px; margin: 0 auto 10px; border: 3px solid #D9DAF5; border-top-color: #2E3092; border-radius: 50%; animation: spin .9s linear infinite; }
-  /* narrow screens: shorter bar, icon only switch */
-  body.ph .row { height: 34px; }
-  body.ph .brand b { font-size: 14px; }
   body.ph .sw button span { display: none; }
   body.ph .sw button { padding: 4px 9px; }
-  #gate { position: absolute; inset: 0; z-index: 10; display: none; align-items: center; justify-content: center;
-          background: #F4F5FA; padding: 16px; box-sizing: border-box; overflow: auto; }
-  #gate.show { display: flex; }
-  .card { width: 100%; max-width: 520px; background: #fff; border: 1px solid #E3E5EE; border-radius: 14px;
-          box-shadow: 0 1px 3px rgba(23,26,80,.08); padding: 24px; box-sizing: border-box; color: #3B3E6B; }
-  .card h1 { margin: 0 0 8px; font-size: 22px; color: #2E3092; }
-  .card p { margin: 0 0 14px; font-size: 15px; line-height: 1.45; }
-  .btn { display: block; width: 100%; box-sizing: border-box; text-align: center; border: 0; border-radius: 10px;
-         padding: 14px 16px; font-size: 16px; font-weight: 700; cursor: pointer; text-decoration: none; font-family: inherit; }
-  .btn.main { background: #2E3092; color: #fff; }
-  .btn.alt { background: #EEF0F6; color: #2E3092; margin-top: 10px; }
-  details { margin-top: 16px; font-size: 14px; line-height: 1.5; }
-  summary { cursor: pointer; font-weight: 700; color: #2E3092; }
-  ol { margin: 8px 0 0; padding-left: 20px; }
-  code { background: #EEF0F6; border-radius: 5px; padding: 1px 6px; font-size: 13px; word-break: break-all; }
-  button.copy { margin-left: 6px; border: 1px solid #C9CCDD; background: #fff; border-radius: 6px; font-size: 12px; padding: 2px 8px; cursor: pointer; color: #2E3092; }
-  .small { font-size: 12px; color: #6B6E80; margin-top: 12px; }
+  /* sign in: the real Power BI sign in, shown full screen until Power BI confirms the viewer is signed in */
+  #gate { position: absolute; inset: 0; z-index: 10; display: none; background: #fff; }
+  #gate.show { display: block; }
+  #gate iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #fff; }
+  #gate .ok { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; background: #fff; color: #5A5D80; font-size: 14px; flex-direction: column; }
+  #gate.done .ok, #gate.wait .ok { display: flex; z-index: 1; }
+  #gate.wait iframe { visibility: hidden; }
+  #gate.wait #trouble, #gate.done #trouble, #gate.ask #trouble { display: none; }
+  /* signed out and Power BI drew the report by itself: one Sign in button in Power BI's layout, Power BI kept out of sight */
+  #gate.ask iframe { visibility: hidden; }
+  #gate .si { position: absolute; inset: 0; z-index: 1; display: none; align-items: center; justify-content: center; flex-direction: column; background: #fff;
+              text-align: center; padding: 16px; font-family: "Segoe UI", Helvetica, Arial, sans-serif; }
+  #gate.ask .si { display: flex; }
+  #gate .si .logo { display: flex; align-items: center; justify-content: center; gap: 16px; margin-bottom: 26px; }
+  #gate .si .logo img { width: 48px; height: 48px; border-radius: 11px; display: block; }
+  #gate .si .logo span { font-size: 32px; font-weight: 300; color: #3B3B3B; white-space: nowrap; }
+  #gate .si p { margin: 0 0 32px; font-size: 18px; font-weight: 300; color: #605E5C; }
+  #gate .si button { border: 0; border-radius: 3px; background: #117865; color: #fff; font: 600 17px "Segoe UI", Helvetica, Arial, sans-serif; padding: 9px 21px; cursor: pointer; }
+  #gate .si button:hover { background: #0E6656; }
+  @media (max-width: 420px) { #gate .si .logo span { font-size: 26px; } #gate .si .logo img { width: 40px; height: 40px; } #gate .si p { font-size: 16px; } }
+  #gate .ok i { display: block; width: 34px; height: 34px; margin: 0 auto 10px; border: 3px solid #D9DAF5; border-top-color: #2E3092; border-radius: 50%; animation: spin .9s linear infinite; }
+  #trouble { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 2; border: 0; background: none; color: #605E5C;
+             font: 13px "Segoe UI", Helvetica, Arial, sans-serif; text-decoration: underline; cursor: pointer; }
+  #help { position: absolute; inset: 0; z-index: 3; display: none; align-items: center; justify-content: center; background: rgba(15,17,60,.35); padding: 16px; box-sizing: border-box; }
+  #help.show { display: flex; }
+  #help .card { width: 100%; max-width: 520px; max-height: 100%; overflow: auto; background: #fff; border-radius: 14px; padding: 22px 24px; box-sizing: border-box;
+                color: #3B3E6B; font-size: 14px; line-height: 1.5; box-shadow: 0 6px 22px rgba(15,17,60,.25); }
+  #help h2 { margin: 0 0 8px; font-size: 18px; color: #2E3092; }
+  #help ol { margin: 6px 0 12px; padding-left: 20px; }
+  #help code { background: #EEF0F6; border-radius: 5px; padding: 1px 6px; font-size: 13px; word-break: break-all; }
+  #help button.x { margin-top: 6px; width: 100%; border: 0; border-radius: 8px; padding: 10px; background: #2E3092; color: #fff; font: 700 14px Helvetica, Arial, sans-serif; cursor: pointer; }
 </style>
 </head>
 <body>
 <div id="bar">
   <div class="row">
-    <div class="brand"><i><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="1.5" fill="#fff"/></svg></i><b>Oando Scorecard</b></div>
+    <a class="brand"><img src="./favicon.svg" alt=""><b>Oando Scorecard</b></a>
     <div class="sw" id="sw">
       <button data-v="desktop" title="Desktop view"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span>Desktop</span></button>
       <button data-v="mobile" title="Mobile view"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg><span>Mobile</span></button>
     </div>
     <button class="rl" id="rl" title="Refresh report"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/></svg></button>
+    <button class="me" id="me" title="Signed in"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></button>
   </div>
 </div>
+<div id="menu"><div class="who" id="who"></div><button id="out">Sign out</button></div>
 <div id="stage"><div id="load"><i></i>Loading report</div></div>
 
 <div id="gate">
-  <div class="card">
-    <h1>Oando Scorecard</h1>
-    <p>This report signs you in with your Oando account. For that, your browser needs to allow Power BI and Microsoft sign in cookies on this page. Tap the button to accept and open the report.</p>
-    <button class="btn main" id="accept">Accept cookies and open report</button>
-    <a class="btn alt" id="direct" target="_blank" rel="noopener">Open report directly in Power BI</a>
-    <details id="help">
-      <summary>Report stuck on a sign in screen?</summary>
-      <p style="margin-top:8px"><b>iPhone or iPad</b></p>
-      <ol>
-        <li>Open Settings, then Safari (or Apps, then Safari).</li>
-        <li>Turn off Prevent Cross-Site Tracking, then open this page again.</li>
-        <li>Or use Open report directly in Power BI above, which opens the Power BI app if it is installed.</li>
-      </ol>
-      <p style="margin-top:12px"><b>Chrome</b></p>
-      <ol>
-        <li>Open <code>chrome://settings/cookies</code><button class="copy" data-copy="chrome://settings/cookies">Copy</button> in a new tab.</li>
-        <li>Under Sites allowed to use third party cookies, choose Add.</li>
-        <li>Enter <code>oando-smo.github.io</code> and tick Including third party cookies on this site, then Add.</li>
-      </ol>
-      <p style="margin-top:12px"><b>Edge</b></p>
-      <ol>
-        <li>Open <code>edge://settings/privacy</code><button class="copy" data-copy="edge://settings/privacy">Copy</button> in a new tab.</li>
-        <li>Under Tracking prevention, open Exceptions and add <code>oando-smo.github.io</code>.</li>
-        <li>Open <code>edge://settings/content/cookies</code><button class="copy" data-copy="edge://settings/content/cookies">Copy</button>, and under Allow add <code>[*.]powerbi.com</code> and <code>[*.]microsoftonline.com</code>.</li>
-      </ol>
-      <p class="small">Then come back to this page and reload it. Browser pages such as chrome:// cannot be opened from a link, so copy the address into a new tab.</p>
-    </details>
-  </div>
+  <div class="ok"><i></i><span id="okT">Signed in. Opening the report</span></div>
+  <div class="si"><div class="logo"><img src="./favicon.svg" alt=""><span id="siName"></span></div><p>Sign in to view this report</p><button id="siBtn" type="button">Sign in</button></div>
+  <button id="trouble" type="button">Having trouble signing in?</button>
+  <div id="help"><div class="card">
+    <h2>Signing in</h2>
+    <p>Sign in uses your Oando Power BI account. If the Sign in button does nothing or keeps coming back, your browser is blocking the Microsoft sign in cookies on this page.</p>
+    <p><b>iPhone or iPad:</b> open Settings, then Safari, turn off Prevent Cross-Site Tracking, and open this page again.</p>
+    <p><b>Chrome:</b></p>
+    <ol><li>Open <code>chrome://settings/cookies</code> in a new tab.</li><li>Under Sites allowed to use third party cookies, choose Add.</li><li>Enter <code>oando-smo.github.io</code>, tick Including third party cookies on this site, then Add.</li></ol>
+    <p><b>Edge:</b></p>
+    <ol><li>Open <code>edge://settings/privacy</code>, open Tracking prevention Exceptions and add <code>oando-smo.github.io</code>.</li><li>Open <code>edge://settings/content/cookies</code> and under Allow add <code>[*.]powerbi.com</code> and <code>[*.]microsoftonline.com</code>.</li></ol>
+    <p>Then come back and reload this page. You only sign in once on each device.</p>
+    <button class="x" id="helpX" type="button">Close</button>
+  </div></div>
 </div>
 
 <script>
-  // Power BI secure embed link (reportEmbed?reportId=...&autoAuth=true&ctid=...)
-  var BASE = "https://app.powerbi.com/reportEmbed?reportId=9e13d13a-4d49-4e5d-bfec-ecefa5ce1fe9&autoAuth=true&ctid=a3329a53-02fd-4abb-94cd-6d1b954419f6&filterPaneEnabled=false&navContentPaneEnabled=false";
-  // Landing pages: internal page names (the last part of the page URL in the Power BI Service).
-  var PAGES = { desktop: "f53aa1188d01355548ce", mobile: "e1ae4ecf0015a6108e07" };
-  var FORCE = "mobile";   // "" = pick by device, or "desktop" / "mobile"
+  // The report runs from this site's app.html, which reads the scorecard engine (engine/) and figures (data/) from this site.
+  // Add ?src=powerbi to the address to open the old Power BI report instead.
+  var PBI = "https://app.powerbi.com/reportEmbed?reportId=9e13d13a-4d49-4e5d-bfec-ecefa5ce1fe9&autoAuth=true&ctid=a3329a53-02fd-4abb-94cd-6d1b954419f6&filterPaneEnabled=false&navContentPaneEnabled=false";
+  var PBI_PAGES = { desktop: "f53aa1188d01355548ce", mobile: "e1ae4ecf0015a6108e07" };
+  var SRC = "native";
+  try { if (new URLSearchParams(location.search).get("src") === "powerbi") SRC = "powerbi"; } catch (e) {}
+  var FORCE = "mobile";      // "" = pick by device, or "desktop" / "mobile"
+  function urlFor(view) { return SRC === "native" ? "app.html?view=" + view : PBI + "&pageName=" + PBI_PAGES[view]; }
 
-  function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
+  function get(store, k) { try { return window[store].getItem(k); } catch (e) { return null; } }
+  function put(store, k, v) { try { if (v === null) window[store].removeItem(k); else window[store].setItem(k, v); } catch (e) {} }
 
-  // Device check. Foldables and dual screen phones (Samsung Galaxy Z Fold, Google Pixel Fold,
-  // Microsoft Surface Duo) get the desktop view, as do tablets, iPads and anything with a short side over 600 px
-  var FOLD = /SM-F9\d\d|Galaxy Z Fold|Pixel Fold|Surface Duo/i;
+  // ---- sign in: the real Power BI sign in against the Oando Scorecard Power BI report, so only people that report is
+  // shared with can open this site. Nothing has to be added to the report. The page cannot read inside the Power BI frame,
+  // but it can count the frames inside it: Power BI's sign in screen holds none, while a report that has drawn for a
+  // signed in viewer holds its visuals' frames (an HTML Content or other custom visual). Seeing those frames is the proof.
+  // A {gce:"page"} message from a report's master visual (GCE DAILY) is accepted as proof too. That is remembered in this browser until the viewer signs out, so refreshes,
+  // quiet updates, site updates and a phone reloading a sleeping tab never ask again. The figures on screen come from GitHub.
+  var SIGN = "sc-pbi-signin1";
+  var AUTH = "https://app.powerbi.com/reportEmbed?reportId=9e13d13a-4d49-4e5d-bfec-ecefa5ce1fe9&autoAuth=true&ctid=a3329a53-02fd-4abb-94cd-6d1b954419f6&filterPaneEnabled=false&navContentPaneEnabled=false";
+  var AUTH_PAGES = { desktop: "f53aa1188d01355548ce", mobile: "e1ae4ecf0015a6108e07" };
+  var OUT = SIGN + "-out";   // set by Sign out: the device stays signed out, even after a refresh, until Sign in is tapped
+  function user() { var u = null; try { u = JSON.parse(get("localStorage", SIGN) || "null"); } catch (e) {} return u && u.at ? u : null; }
+
+  // ---- view: phones get the mobile view, tablets, foldables and computers get desktop
+  var FOLD = /SM-F9\d\d|Galaxy Z Fold|Pixel Fold|Surface Duo|iPhone Duo/i;
   function phoneByUA() {
     var ua = navigator.userAgent || "";
     if (FOLD.test(ua) || /iPad|Tablet/i.test(ua)) return false;
     var shortSide = Math.min(screen.width, screen.height);
     if (shortSide > 600) return false;
+    // iPhone Duo (Apple's foldable) does not name itself in the user agent, so go by screen size: its outer screen is
+    // 466 points wide and its inner screen 626, while every other iPhone is 440 or narrower
+    if (/iPhone/i.test(ua) && shortSide >= 450) return false;
     if (/Android.+Mobile|iPhone|iPod|Windows Phone|Mobile Safari/i.test(ua)) return true;
-    var touch = window.matchMedia && window.matchMedia("(pointer:coarse)").matches;
-    return shortSide <= 600 && touch;
+    // A phone that sends a computer's user agent has "Desktop site" (Chrome, Edge, Samsung Internet) or
+    // "Request Desktop Website" (Safari) switched on, so it gets the desktop view
+    return false;
   }
-  // Every fresh open picks the view by device (no memory of the last session).
-  // Chrome on Android hides the phone model in the user agent, so ask for it separately
+  // Which mode the browser is in right now: "m" when it asks for mobile pages, "d" when "Desktop site" is on.
+  // Chrome reloads the page when that switch is flipped, so a change here means the viewer flipped it.
+  function uaMode() {
+    var uad = navigator.userAgentData;
+    if (uad && typeof uad.mobile === "boolean") return uad.mobile ? "m" : "d";
+    return /Android|iPhone|iPod|Mobile|Windows Phone/i.test(navigator.userAgent || "") ? "m" : "d";
+  }
+  var UAMODE = uaMode(), UAFLIP = false;
+  // A refresh of this tab keeps the view that was open; a new tab or window picks by device again
+  var KEEPVIEW = "";
+  (function () {
+    var k = null;
+    try { k = JSON.parse(get("sessionStorage", "sc-keep") || "null"); } catch (e) {}
+    var app = navigator.standalone === true || (window.matchMedia && matchMedia("(display-mode: standalone)").matches);
+    if (!k && app) { try { k = JSON.parse(get("localStorage", "sc-keep") || "null"); } catch (e) {} }
+    // the Desktop site switch was flipped since the view was kept: drop the kept view and any ?view= in the address
+    if (k && k.ua && k.ua !== UAMODE) {
+      UAFLIP = true; k = null;
+      try { var u = new URL(location.href); if (u.searchParams.has("view")) { u.searchParams.delete("view"); history.replaceState(null, "", u.toString()); } } catch (e) {}
+    }
+    if (k && (k.view === "desktop" || k.view === "mobile")) KEEPVIEW = k.view;
+  })();
   function detectView() {
     var q = "";
     try { q = new URLSearchParams(location.search).get("view") || ""; } catch (e) {}
     if (q === "desktop" || q === "mobile") return Promise.resolve(q);
-    if (FORCE === "desktop" || FORCE === "mobile") return Promise.resolve(FORCE);
+    if (KEEPVIEW) return Promise.resolve(KEEPVIEW);
+    if (!UAFLIP && (FORCE === "desktop" || FORCE === "mobile")) return Promise.resolve(FORCE);
     var guess = phoneByUA() ? "mobile" : "desktop";
     var uad = navigator.userAgentData;
     if (guess === "mobile" && uad && uad.getHighEntropyValues) {
@@ -147,21 +189,27 @@
     }
     return Promise.resolve(guess);
   }
-
   var VIEW = "desktop";
-  function urlFor(view) { return BASE + (PAGES[view] ? "&pageName=" + PAGES[view] : ""); }
+  function keep() { var v = JSON.stringify({ view: VIEW, ua: UAMODE, at: Date.now() }); put("sessionStorage", "sc-keep", v); put("localStorage", "sc-keep", v); }
 
   // ---- bar ----
-  var stage = document.getElementById("stage"), loadMsg = document.getElementById("load");
-  function placeStage() { stage.style.top = document.getElementById("bar").offsetHeight + "px"; }
-  function layout() { document.body.classList.toggle("ph", window.innerWidth < 600); placeStage(); }
+  function layout() {
+    document.body.classList.toggle("ph", window.innerWidth < 600);
+    var h = document.getElementById("bar").offsetHeight;
+    document.getElementById("stage").style.top = h + "px";
+    document.getElementById("menu").style.top = (h + 4) + "px";
+  }
   function markBar() {
+    if (started) keep();
     var s = document.querySelectorAll("#sw button");
     for (var j = 0; j < s.length; j++) s[j].classList.toggle("on", s[j].getAttribute("data-v") === VIEW);
-    document.getElementById("direct").href = urlFor(VIEW);
+    var u = user(), me = document.getElementById("me");
+    me.style.display = u ? "" : "none";
+    if (u) { me.title = "Signed in with Power BI"; document.getElementById("who").textContent = "You are signed in with Power BI on this device."; }
   }
 
-  // ---- frames: each view loads once and stays loaded, so the Desktop and Mobile switch is instant after the first visit ----
+  // ---- frames: one report per view, loaded once. New figures are drawn in place inside the report.
+  var stage = document.getElementById("stage"), loadMsg = document.getElementById("load");
   var frames = {}, started = false;
   function newFrame(view) {
     var f = document.createElement("iframe");
@@ -170,67 +218,184 @@
     stage.appendChild(f);
     return f;
   }
+  function makeFrame(view) {
+    var rec = { view: view, el: null, ready: false, next: null };
+    rec.el = newFrame(view);
+    rec.el.onload = function () { waitDrawn(rec, rec.el, function () { rec.ready = true; show(); }); };
+    return rec;
+  }
+  // the report is shown once it has drawn, so the screen never shows a half built page
+  function waitDrawn(rec, el, done) {
+    var n = 0;
+    (function poll() {
+      var ok = false;
+      try { var w = el.contentWindow; ok = SRC !== "native" || !!(w && w.__gmS && w.document.querySelector("section.on")); } catch (e) { ok = true; }
+      if (ok || ++n > 60) { setTimeout(done, SRC === "native" ? 150 : 8000); return; }
+      setTimeout(poll, 250);
+    })();
+  }
   function show() {
     var rec = frames[VIEW];
     for (var v in frames) frames[v].el.classList.toggle("hide", v !== VIEW || !frames[v].ready);
     loadMsg.classList.toggle("show", !rec || !rec.ready);
-  }
-  function makeFrame(view) {
-    var rec = { el: newFrame(view), ready: false, next: null };
-    rec.el.onload = function () { rec.ready = true; show(); };
-    return rec;
   }
   function open() {
     if (!started) return;
     if (!frames[VIEW]) frames[VIEW] = makeFrame(VIEW);
     show(); markBar();
   }
-
-  // Refresh: load a fresh copy behind the current one and swap when it is ready, so the screen never goes blank.
-  // The other view is dropped so it loads fresh the next time it is chosen.
-  function refresh() {
-    if (!started) return;
-    for (var v in frames) if (v !== VIEW) { frames[v].el.remove(); if (frames[v].next) frames[v].next.remove(); delete frames[v]; }
-    var rec = frames[VIEW]; if (!rec || rec.next) return;
-    if (!rec.ready) { rec.el.src = urlFor(VIEW) + "&t=" + Date.now(); return; }
-    var btn = document.getElementById("rl"); btn.classList.add("spin");
-    var f = newFrame(VIEW); rec.next = f;
-    var done = false;
-    var swap = function () {
-      if (done || rec.next !== f) return; done = true;
-      rec.el.remove(); rec.el = f; rec.next = null; rec.ready = true;
-      btn.classList.remove("spin"); show();
-    };
-    f.onload = function () { setTimeout(swap, 8000); };
-    setTimeout(swap, 45000);
+  // Switching between Desktop and Mobile keeps the chosen date and tier
+  function report(view, fn) { try { var w = frames[view] && frames[view].el.contentWindow; if (w && w[fn]) w[fn](); } catch (e) {} }
+  function switchView(v) {
+    if (v === VIEW) return;
+    report(VIEW, "__gceSave");
+    VIEW = v; open();
+    report(VIEW, "__gceSync");
   }
+  // Load a fresh copy behind the current one, then swap, so the screen never goes blank (the refresh button and site updates)
+  function reload(view) {
+    var rec = frames[view]; if (!rec || rec.next) return;
+    var btn = document.getElementById("rl"); if (view === VIEW) btn.classList.add("spin");
+    report(view, "__gceSave");
+    var f = newFrame(view);
+    rec.next = f;
+    f.onload = function () {
+      waitDrawn(rec, f, function () {
+        if (rec.next !== f) return;
+        rec.el.remove(); rec.el = f; rec.next = null; rec.ready = true;
+        btn.classList.remove("spin"); show();
+      });
+    };
+  }
+
+  // ---- new version check: every 2 minutes, see whether the CONTENT of this site's files or the report engine has changed.
+  // GitHub Pages restamps files on each publish, so a file is only read when its tag moves, and only a real difference counts.
+  // index.html changed: reload this page (still signed in, same view). Anything else: load a fresh report behind the current one.
+  var G = "./engine/";
+  var VER_FILES = ["index.html", "app.html", G + "desktop.html", G + "mobile.html"], VER = {}, verBusy = false;
+  function verOne(f) {
+    var u = function () { return f + "?v=" + Date.now(); }, old = VER[f];
+    return fetch(u(), { method: "HEAD", cache: "no-store" }).then(function (r) {
+      var tag = r.ok ? (r.headers.get("etag") || r.headers.get("last-modified") || "") : "";
+      if (!r.ok || (old && tag && old.tag === tag)) return false;
+      return fetch(u(), { cache: "no-store" }).then(function (g) {
+        if (!g.ok) return false;
+        return g.text().then(function (body) {
+          if (!body) return false;
+          VER[f] = { tag: tag, body: body };
+          return !!old && old.body !== body;
+        });
+      });
+    }).catch(function () { return false; });
+  }
+  function verCheck() {
+    if (document.hidden || verBusy || SRC !== "native") return;
+    verBusy = true;
+    Promise.all(VER_FILES.map(verOne)).then(function (ch) {
+      verBusy = false;
+      if (ch[0]) { keep(); report(VIEW, "__gceSave"); location.reload(); return; }
+      if (ch.indexOf(true) >= 0) reload(VIEW);
+    });
+  }
+  verCheck(); setInterval(verCheck, 2 * 60 * 1000);
 
   // ---- clicks ----
+  var menu = document.getElementById("menu");
   document.getElementById("bar").addEventListener("click", function (e) {
-    var s = e.target.closest("#sw button"); if (s) { VIEW = s.getAttribute("data-v"); open(); return; }
-    if (e.target.closest("#rl")) refresh();
+    var s = e.target.closest("#sw button"); if (s) { switchView(s.getAttribute("data-v")); return; }
+    if (e.target.closest("#rl")) { reload(VIEW); return; }
+    if (e.target.closest("#me")) { menu.classList.toggle("show"); return; }
   });
+  document.addEventListener("pointerdown", function (e) { if (!e.target.closest("#menu") && !e.target.closest("#me")) menu.classList.remove("show"); }, true);
   window.addEventListener("resize", layout);
 
-  // ---- cookie card ----
-  var KEY = "oando-scorecard-cookies-ok";
-  var gate = document.getElementById("gate");
-  var wantHelp = /[?&]help=1/.test(location.search);
-  function start() { if (started) return; started = true; gate.classList.remove("show"); open(); }
-  document.getElementById("accept").onclick = function () { store(KEY, "1"); start(); };
-  var copies = document.querySelectorAll("button.copy");
-  for (var i = 0; i < copies.length; i++) {
-    copies[i].onclick = function () {
-      var t = this.getAttribute("data-copy"), b = this;
-      try { navigator.clipboard.writeText(t); b.textContent = "Copied"; setTimeout(function () { b.textContent = "Copy"; }, 1500); } catch (e) {}
-    };
+  // ---- sign in screen ----
+  var gate = document.getElementById("gate"), pbi = null;
+  function start() { if (started) return; started = true; gate.classList.remove("show", "done", "ask", "wait"); if (pbi) { pbi.remove(); pbi = null; } open(); }
+  function inside(root, win, depth) {
+    if (!root || depth > 6) return false;
+    if (root === win) return true;
+    try { for (var i = 0; i < root.frames.length; i++) if (inside(root.frames[i], win, depth + 1)) return true; } catch (e) {}
+    return false;
   }
+  // quiet: no saved sign in on this device (a new device, or the browser cleared it). Power BI is loaded out of sight first;
+  // if Microsoft still knows the viewer, the report confirms it and they go straight in without seeing a sign in screen.
+  // Only if nothing comes back within QUIET_MS is the Power BI sign in screen shown.
+  var QUIET_MS = 4000, OUT_MS = 5000, revealT = 0;
+  function askSignIn(quiet) {
+    clearTimeout(revealT);
+    gate.classList.remove("done", "ask"); gate.classList.add("show");
+    gate.classList.toggle("wait", !!quiet);
+    document.getElementById("okT").textContent = quiet ? "Signing you in" : "Signed in. Opening the report";
+    if (quiet) revealT = setTimeout(function () { gate.classList.remove("wait"); document.getElementById("okT").textContent = "Signed in. Opening the report"; }, QUIET_MS);
+    if (pbi) pbi.remove();
+    pbi = document.createElement("iframe");
+    pbi.title = "Sign in with Power BI"; pbi.allowFullscreen = true;
+    pbi.src = AUTH + "&pageName=" + AUTH_PAGES[VIEW];
+    gate.insertBefore(pbi, gate.firstChild);
+  }
+  // After Sign out, Power BI can still draw the report by itself in this browser, so the site only counts the sign in
+  // once the viewer has clicked inside the Power BI page (focus moves into its frame, or its sign in window opens).
+  var touched = false;
+  window.addEventListener("blur", function () { setTimeout(function () { if (pbi && document.activeElement === pbi) touched = true; }, 0); });
+  document.addEventListener("visibilitychange", function () { if (document.hidden && pbi && gate.classList.contains("show") && !gate.classList.contains("wait") && !gate.classList.contains("ask")) touched = true; });
+  function signedIn() {
+    if (started || !pbi || gate.classList.contains("done")) return;
+    if (get("localStorage", OUT) && !touched) return;
+    put("localStorage", OUT, null);
+    put("localStorage", SIGN, JSON.stringify({ at: Date.now() }));
+    clearTimeout(revealT); gate.classList.remove("wait"); gate.classList.add("done");
+    setTimeout(start, 300);
+  }
+  window.addEventListener("message", function (e) {
+    var d = e.data;
+    if (started || !pbi || !d || d.gce !== "page" || !inside(pbi.contentWindow, e.source, 0)) return;
+    signedIn();
+  });
+  // the report has drawn when its visual frames appear; two readings in a row so a passing frame does not count
+  var seen = 0;
+  setInterval(function () {
+    if (started || !pbi || !gate.classList.contains("show")) { seen = 0; return; }
+    var n = 0; try { n = pbi.contentWindow.frames.length; } catch (e) {}
+    seen = n > 0 ? seen + 1 : 0;
+    if (seen < 2) return;
+    // signed out and Power BI drew the report without being asked: keep it hidden and offer the one Sign in button
+    if (signedOut() && !touched) { if (!gate.classList.contains("ask")) askButton(); return; }
+    signedIn();
+  }, 500);
+  document.getElementById("trouble").onclick = function () { document.getElementById("help").classList.add("show"); };
+  document.getElementById("helpX").onclick = function () { document.getElementById("help").classList.remove("show"); };
+  // signed out: straight to Power BI's own sign in page, one click to get back in
+  function signedOut() { return !!get("localStorage", OUT); }
+  function showSignedOut() {
+    touched = false;
+    askSignIn(true);
+    document.getElementById("okT").textContent = "Loading";
+    // a phone can take several seconds to draw a report it remembers; wait longer so it never flashes on screen
+    clearTimeout(revealT);
+    revealT = setTimeout(function () { if (!gate.classList.contains("ask")) { gate.classList.remove("wait"); document.getElementById("okT").textContent = "Signed in. Opening the report"; } }, OUT_MS);
+  }
+  function askButton() { clearTimeout(revealT); gate.classList.remove("wait"); gate.classList.add("ask"); }
+  document.getElementById("siName").textContent = document.querySelector(".brand b").textContent;
+  document.getElementById("siBtn").onclick = function () { touched = true; signedIn(); };
+  document.getElementById("out").onclick = function () {
+    put("localStorage", SIGN, null);
+    put("localStorage", OUT, "1");
+    menu.classList.remove("show");
+    for (var v in frames) { frames[v].el.remove(); if (frames[v].next) frames[v].next.remove(); }
+    frames = {}; started = false; markBar(); loadMsg.classList.remove("show");
+    showSignedOut();
+  };
+
+  // installable as an app on phones (Add to home screen / Install); the worker caches nothing
+  if ("serviceWorker" in navigator) { try { navigator.serviceWorker.register("sw.js"); } catch (e) {} }
 
   layout();
   detectView().then(function (v) {
     VIEW = v; markBar();
-    if (store(KEY) === "1" && !wantHelp) start();
-    else { gate.classList.add("show"); if (wantHelp) document.getElementById("help").open = true; }
+    if (user()) { put("localStorage", SIGN, JSON.stringify({ at: Date.now() })); start(); }
+    else if (get("localStorage", OUT)) showSignedOut();
+    else askSignIn(true);
   });
 </script>
 </body>

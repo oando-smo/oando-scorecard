@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Oando Scorecard</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #F4F5FA; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  #pg { position: absolute; inset: 0; overflow: hidden; }
+  #err { position: absolute; left: 0; right: 0; top: 40%; text-align: center; font: 15px Helvetica, Arial, sans-serif; color: #5A5D80; display: none; padding: 0 20px; }
+</style>
+</head>
+<body>
+<div id="pg"></div>
+<div id="err">The scorecard data could not be loaded. Check your connection and use the refresh button.</div>
+<script>
+(function () {
+  // The scorecard design (engine/desktop.html, engine/mobile.html) is the output of MASTER HTML Desktop and
+  // MASTER HTML Mobile in the DASHBOARD Power BI model, with the two data blocks taken out and kept in data/:
+  //   data/scorecard.txt  = [MH Data]         (initiatives, gates, monthly scores, executives)
+  //   data/detailed.txt   = the 77 detailed initiatives used by the Detailed view toggle
+  // The page joins them back together in the browser, exactly as Power BI does.
+  var q = new URLSearchParams(location.search), VIEW = q.get("view") === "mobile" ? "mobile" : "desktop";
+  var pg = document.getElementById("pg");
+  function txt(u) { return fetch(u + "?t=" + Date.now(), { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error(u + " " + r.status); return r.text(); }); }
+  function lagosToday() { return new Date(Date.now() + 36e5).toISOString().slice(0, 10); }
+
+  var css = "", markup = "", scripts = [], K = "", D = null, last = "";
+  function parse(html) {
+    var m = /<style>([\s\S]*?)<\/style>/.exec(html); css = m ? m[1] : "";
+    var r = /<div class='mhr[^']*' data-mk='([^']+)'><\/div>/.exec(html); markup = r ? r[0] : ""; K = r ? r[1] : "";
+    scripts = []; var re = /<script>([\s\S]*?)<\/script>/g, s;
+    while ((s = re.exec(html))) scripts.push(s[1]);
+    // the engine's own markup after the scripts (if any) is ignored; the scripts build everything
+  }
+  // Power BI works out "today" when the page is viewed, so the site does the same (Lagos time)
+  function withToday(mh) { return mh.replace(/^\{"t":"\d{4}-\d{2}-\d{2}"/, '{"t":"' + lagosToday() + '"'); }
+
+  // Where the viewer is (pillar, executive, open page, open initiative, toggles) lives in window[K].
+  // It is saved for this browser tab, so a refresh, a site update or a Desktop / Mobile switch comes back to the same place.
+  var KEY = "sc-state", saved = "";
+  function hidden() { try { return !!(window.frameElement && window.frameElement.classList.contains("hide")); } catch (e) { return false; } }
+  function snapshot() { return JSON.stringify({ view: VIEW, s: window[K], sc: scrolls() }); }
+  function save() { if (!window[K] || hidden()) return; try { var v = snapshot(); if (v !== saved) { saved = v; sessionStorage.setItem(KEY, v); } } catch (e) {} }
+  function readSaved() { try { return JSON.parse(sessionStorage.getItem(KEY) || "null"); } catch (e) { return null; } }
+  window.__gceSave = function () { saved = ""; save(); };
+  window.__gceSync = function () {
+    var k = readSaved();
+    if (!D || !k || !k.s || k.view === VIEW) return;
+    if (JSON.stringify(k.s) === JSON.stringify(window[K])) return;
+    window[K] = k.s; draw(D, false);
+  };
+
+  function draw(d, first) {
+    D = d;
+    var keep = [];
+    if (first) {
+      var st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
+      var k = readSaved();
+      if (k && k.s) { window[K] = k.s; if (k.view === VIEW) keep = k.sc || []; }
+    } else keep = scrolls();
+    // a new copy is built beside the old one; the engine keeps its place from window[K] and removes the old copy itself
+    pg.insertAdjacentHTML("beforeend", markup);
+    var data = withToday(d.mh);
+    scripts.forEach(function (code, i) {
+      if (i === 0) code = code.replace("__MH_SD__", function () { return d.sd; }).replace("__MH_DATA__", function () { return data; });
+      try { (0, eval)(code); } catch (e) { console.error(e); }
+    });
+    window.__gmS = window[K];
+    putScrolls(keep);
+    requestAnimationFrame(function () { putScrolls(keep); });
+    if (first) {
+      setInterval(save, 500);
+      addEventListener("click", function () { setTimeout(save, 0); }, true);
+      addEventListener("pagehide", save);
+    }
+  }
+  function root() { var a = pg.querySelectorAll("[data-mk]"); return a[a.length - 1]; }
+  function pathOf(el, top) { var a = []; while (el && el !== top) { var i = 0, s = el; while ((s = s.previousElementSibling)) i++; a.unshift(i); el = el.parentElement; } return a; }
+  function scrolls() { var r = [], top = root(); if (!top) return r; var all = top.querySelectorAll("*"); for (var i = 0; i < all.length; i++) if (all[i].scrollTop > 0 || all[i].scrollLeft > 0) r.push([pathOf(all[i], top), all[i].scrollTop, all[i].scrollLeft]); if (top.scrollTop > 0) r.push([[], top.scrollTop, 0]); return r; }
+  function putScrolls(k) { var top = root(); if (!top) return; k.forEach(function (x) { var el = top; for (var i = 0; i < x[0].length && el; i++) el = el.children[x[0][i]]; if (el) { el.scrollTop = x[1]; el.scrollLeft = x[2]; } }); }
+
+  function fetchData() { return Promise.all([txt("data/scorecard.txt"), txt("data/detailed.txt")]).then(function (r) { return { mh: r[0], sd: r[1] }; }); }
+  function sig(d) { return d.mh.length + ":" + d.sd.length + ":" + d.mh + d.sd + "@" + lagosToday(); }
+
+  Promise.all([txt("engine/" + VIEW + ".html"), fetchData()]).then(function (r) {
+    parse(r[0]);
+    if (!markup || !scripts.length) throw new Error("engine not recognised");
+    last = sig(r[1]);
+    draw(r[1], true);
+  }).catch(function (e) { console.error(e); document.getElementById("err").style.display = "block"; });
+
+  // never redraw under a finger: wait until the viewer has stopped touching or scrolling
+  var busyAt = 0, held = false, waiting = null;
+  ["touchstart", "touchmove", "wheel", "scroll", "pointerdown", "keydown"].forEach(function (n) { addEventListener(n, function () { busyAt = Date.now(); }, { capture: true, passive: true }); });
+  addEventListener("touchstart", function () { held = true; }, { capture: true, passive: true });
+  ["touchend", "touchcancel"].forEach(function (n) { addEventListener(n, function () { held = false; busyAt = Date.now(); }, { capture: true, passive: true }); });
+  function apply() {
+    if (!waiting) return;
+    if (held || Date.now() - busyAt < 2500) { setTimeout(apply, 700); return; }
+    var d = waiting; waiting = null;
+    var k = sig(d); if (k === last) return;
+    last = k; try { draw(d, false); } catch (e) { console.error(e); }
+  }
+  // Live: look for new figures every minute and redraw in place only when something changed (a new day counts, as in Power BI)
+  function tick() {
+    if (!scripts.length || document.hidden) return;
+    fetchData().then(function (d) { if (sig(d) !== last) { var idle = !waiting; waiting = d; if (idle) apply(); } }).catch(function () {});
+  }
+  setInterval(tick, 60 * 1000);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) tick(); });
+})();
+</script>
+</body>
+</html>
