@@ -1,0 +1,66 @@
+name: Receive scorecard Excel data
+
+# Power Automate ("Scorecard Excel to GitHub") sends the four scorecard sheets as repository_dispatch events
+# (event type excel-sheet) when Re-Oando_2026_Scorecard_Engine_modified.xlsx is saved. Each event carries one
+# chunk; the receive job saves it, and the build job rebuilds data/scorecard.txt and data/detailed.txt the way
+# the DASHBOARD Power BI model does. The site picks the new figures up within a minute, without a reload.
+# The daily run at 00:05 Lagos time rebuilds once a day, so month on month labels move on with the calendar.
+
+on:
+  repository_dispatch:
+    types: [excel-sheet]
+  schedule:
+    - cron: "5 23 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  receive:
+    if: github.event_name == 'repository_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Store and save this chunk
+        run: |
+          git config user.name "Scorecard bot"
+          git config user.email "actions@users.noreply.github.com"
+          for i in $(seq 1 30); do
+            git fetch -q origin main && git reset -q --hard origin/main
+            python3 -I scripts/excel_sync.py store
+            git add -A data/excel
+            git diff --cached --quiet && exit 0
+            git commit -q -m "Excel chunk received"
+            git push -q origin HEAD:main && exit 0
+            sleep $((RANDOM % 7 + 2))
+          done
+          exit 1
+
+  build:
+    needs: receive
+    if: always() && (needs.receive.result == 'success' || needs.receive.result == 'skipped')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: scorecard-build
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the scorecard data, then save
+        run: |
+          git config user.name "Scorecard bot"
+          git config user.email "actions@users.noreply.github.com"
+          for i in $(seq 1 30); do
+            git fetch -q origin main && git reset -q --hard origin/main
+            python3 -I scripts/excel_sync.py assemble
+            python3 -I scripts/excel_sync.py fps
+            python3 -I scripts/build_data.py
+            git add -A data/excel data/scorecard.txt data/detailed.txt
+            git diff --cached --quiet && exit 0
+            git commit -q -m "Scorecard data $(date -u +%Y-%m-%d\ %H:%M) UTC"
+            git push -q origin HEAD:main && exit 0
+            sleep $((RANDOM % 7 + 2))
+          done
+          exit 1
