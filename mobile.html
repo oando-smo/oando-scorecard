@@ -39,8 +39,8 @@
   #menu .who { margin-bottom: 10px; line-height: 1.4; word-break: break-all; }
   #menu .who b { color: #2E3092; }
   #menu button { width: 100%; border: 0; border-radius: 8px; padding: 9px 12px; background: #EEF0F6; color: #2E3092; font: 700 13px Helvetica, Arial, sans-serif; cursor: pointer; }
-  #stage { position: absolute; left: 0; right: 0; bottom: 0; background: #F4F5FA; }
-  .frame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #F4F5FA; }
+  #stage { position: absolute; left: 0; right: 0; bottom: 0; background: #E4E6EF; overflow: hidden; }
+  .frame { position: absolute; left: 0; top: 0; width: 100%; height: 100%; border: 0; background: #F4F5FA; box-shadow: 0 0 12px rgba(23,26,80,.12); }
   .frame.hide { visibility: hidden; }
   #load { position: absolute; left: 50%; top: 40%; transform: translate(-50%,-50%); color: #5A5D80; font-size: 14px; display: none; text-align: center; }
   #load.show { display: block; }
@@ -197,7 +197,7 @@
     document.body.classList.toggle("ph", window.innerWidth < 600);
     var h = document.getElementById("bar").offsetHeight;
     document.getElementById("stage").style.top = h + "px";
-    document.getElementById("menu").style.top = (h + 4) + "px";
+    document.getElementById("menu").style.top = (h + 4) + "px";    if (typeof fitAll === "function") fitAll();
   }
   function markBar() {
     if (started) keep();
@@ -215,9 +215,22 @@
     var f = document.createElement("iframe");
     f.className = "frame hide"; f.title = "Oando Scorecard"; f.allowFullscreen = true;
     f.src = urlFor(view) + "&t=" + Date.now();
+    f.setAttribute("data-view", view);
     stage.appendChild(f);
+    fit(f);
     return f;
   }
+  // Each view keeps its own shape and sits in the middle, like the Power BI page did, instead of stretching:
+  // the desktop view stays between 16:10 and 21:9 (on a phone it shows as a centred wide band),
+  // the mobile view is never wider than 9:16 (on a computer it shows as a centred phone shaped column).
+  function fit(f) {
+    var W = stage.clientWidth, H = stage.clientHeight, w = W, h = H;
+    if (f.getAttribute("data-view") === "mobile") w = Math.min(W, Math.round(H * 9 / 16));
+    else { w = Math.min(W, Math.round(H * 21 / 9)); h = Math.min(H, Math.round(w * 10 / 16)); }
+    f.style.width = w + "px"; f.style.height = h + "px";
+    f.style.left = Math.round((W - w) / 2) + "px"; f.style.top = Math.round((H - h) / 2) + "px";
+  }
+  function fitAll() { var a = stage.querySelectorAll("iframe.frame"); for (var i = 0; i < a.length; i++) fit(a[i]); }
   function makeFrame(view) {
     var rec = { view: view, el: null, ready: false, next: null };
     rec.el = newFrame(view);
