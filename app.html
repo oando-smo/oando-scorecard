@@ -43,7 +43,7 @@
   // exist only as today's values, so they stay current.
   var AS_KEY = "sc-asof";
   // the mobile design hides the header date; it comes back as one line under the pillar chips so it can be tapped
-  var CAL_CSS = ".mhm header.tb .dt{display:flex !important;width:100%;align-items:center;justify-content:flex-end;gap:.5em;text-align:right;font-size:.95em;margin-top:.5em}.mhm header.tb .dt b{display:inline;font-size:1em}";
+  var CAL_CSS = ".kal{position:absolute;top:calc(100% + .6em);right:0;z-index:50;width:21em;padding:1em 1em .9em;background:#fff;border-radius:1em;box-shadow:0 .6em 2em rgba(30,33,90,.22),0 0 0 1px rgba(46,49,146,.06);font-family:Helvetica,Arial,sans-serif;text-align:left;color:#2E3192;cursor:default;font-size:1em}.kal button{font:inherit;border:0;background:none;color:inherit;cursor:pointer;padding:0}.kal button:disabled{cursor:default}.kalh{display:flex;align-items:center;justify-content:space-between;margin-bottom:.7em}.kalh b{display:block !important;font-size:1.1em !important;color:#2E3192}.kaln{width:1.9em;height:1.9em;border-radius:.5em;background:#EEEFF7 !important;font-size:1.2em !important;line-height:1;color:#2E3192 !important}.kaln:disabled{opacity:.35}.kalg{display:grid;grid-template-columns:repeat(7,1fr);gap:.25em .2em;text-align:center}.kalg i{font-style:normal;font-size:.8em;color:#7A7DA6;font-weight:600;padding-bottom:.3em}.kald{position:relative;height:2.3em;border-radius:.55em;font-weight:600 !important;color:#2E3192 !important}.kald:hover:not(:disabled){background:#EEEFF7 !important}.kald:disabled{color:#C9CBE0 !important;font-weight:400 !important}.kald.td{box-shadow:inset 0 0 0 1.5px #C9CBE0}.kald.on{background:#2E3192 !important;color:#fff !important;box-shadow:0 0 0 2px #EF6C35}.kald.on:hover{background:#2E3192 !important}.kald em{position:absolute;left:50%;bottom:.28em;width:.32em;height:.32em;margin-left:-.16em;border-radius:50%;background:#F5A623}.kald.on em{background:#FDBA4D}.kalf{display:flex;align-items:center;justify-content:space-between;margin-top:.8em;padding-top:.7em;border-top:1px solid #EEEFF5}.kalf small{font-size:.75em;color:#7A7DA6}.kalt,.kalx{padding:.35em .9em !important;border-radius:2em;box-shadow:inset 0 0 0 1px #D6D8EA;font-weight:600;font-size:.9em}.kalt:hover,.kalx:hover{background:#EEEFF7 !important}.mhm header.tb .dt{display:flex !important;width:100%;align-items:center;justify-content:flex-end;gap:.5em;text-align:right;font-size:.95em;margin-top:.5em}.mhm header.tb .dt b{display:inline;font-size:1em}";
   function asOfDate() { try { var v = sessionStorage.getItem(AS_KEY) || ""; return /^\d{4}-\d{2}-\d{2}$/.test(v) && v < lagosToday() ? v : ""; } catch (e) { return ""; } }
   function setAsOf(v) { try { if (v) sessionStorage.setItem(AS_KEY, v); else sessionStorage.removeItem(AS_KEY); } catch (e) {} }
   function monthEnd(y, m) { return new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10); }   // m is 1..12
@@ -115,19 +115,45 @@
     var ic = document.createElement("span");
     ic.innerHTML = "<svg viewBox='0 0 24 24' width='1em' height='1em' fill='none' stroke='currentColor' stroke-width='2' style='vertical-align:-.12em;margin-left:.4em'><rect x='3' y='5' width='18' height='16' rx='2'/><path d='M3 10h18M8 3v4M16 3v4'/></svg>";
     dt.insertBefore(ic, dt.querySelector("b"));
-    var inp = document.createElement("input");
-    inp.type = "date"; inp.min = firstMonthEnd(d.mh) || (today.slice(0, 4) + "-01-31"); inp.max = today; inp.value = as || today;
-    inp.setAttribute("aria-label", "Scorecard date");
-    inp.style.cssText = "position:absolute;right:0;bottom:0;width:1px;height:1px;opacity:0;border:0;padding:0;pointer-events:none";
-    dt.appendChild(inp);
-    inp.addEventListener("change", function () {
-      var v = inp.value; if (!v) return;
-      if (v > today) v = today; if (inp.min && v < inp.min) v = inp.min;
-      setAsOf(v >= today ? "" : v); if (window.__gceSave) window.__gceSave(); draw(D, false);
-    });
+    var min = firstMonthEnd(d.mh) || (today.slice(0, 4) + "-01-31");
+    var dots = {}; try { var o0 = obj(d.mh), y0 = +o0.t.slice(0, 4); scoredMonths(o0.M).forEach(function (m) { dots[monthEnd(y0, m)] = 1; }); } catch (x) {}
+    var pop = null, view = (as || today).slice(0, 7);
+    function iso(y, m, dd) { return y + "-" + ("0" + m).slice(-2) + "-" + ("0" + dd).slice(-2); }
+    function pick(v) { close(); if (v < min) v = min; if (v > today) v = today; setAsOf(v >= today ? "" : v); if (window.__gceSave) window.__gceSave(); draw(D, false); }
+    function close() { if (pop) { pop.remove(); pop = null; document.removeEventListener("click", away, true); document.removeEventListener("keydown", esc, true); } }
+    function away(e) { if (pop && !dt.contains(e.target)) close(); }
+    function esc(e) { if (e.key === "Escape") close(); }
+    function paint() {
+      var y = +view.slice(0, 4), m = +view.slice(5, 7), first = new Date(Date.UTC(y, m - 1, 1)).getUTCDay(), n = new Date(Date.UTC(y, m, 0)).getUTCDate();
+      var MNL = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+      var sel = as || today, h = "";
+      var prevOk = view > min.slice(0, 7), nextOk = view < today.slice(0, 7);
+      h += "<div class='kalh'><button class='kaln' data-n='-1'" + (prevOk ? "" : " disabled") + ">&#8249;</button><b>" + MNL[m - 1] + " " + y + "</b><button class='kaln' data-n='1'" + (nextOk ? "" : " disabled") + ">&#8250;</button></div>";
+      h += "<div class='kalg'>" + ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"].map(function (w) { return "<i>" + w + "</i>"; }).join("");
+      for (var k = 0; k < first; k++) h += "<span></span>";
+      for (var dd = 1; dd <= n; dd++) {
+        var v = iso(y, m, dd), off = v < min || v > today;
+        h += "<button class='kald" + (v === sel ? " on" : "") + (v === today ? " td" : "") + "'" + (off ? " disabled" : "") + " data-d='" + v + "'>" + dd + (dots[v] ? "<em></em>" : "") + "</button>";
+      }
+      h += "</div><div class='kalf'><button class='kalt'>Today</button><small>Dot = month end with scores</small><button class='kalx'>Close</button></div>";
+      pop.innerHTML = h;
+    }
+    function open() {
+      close(); view = (asOfDate() || today).slice(0, 7);
+      pop = document.createElement("div"); pop.className = "kal"; dt.appendChild(pop); paint();
+      pop.addEventListener("click", function (e) {
+        e.stopPropagation();
+        var b = e.target.closest("button"); if (!b || b.disabled) return;
+        if (b.classList.contains("kaln")) { var y = +view.slice(0, 4), m = +view.slice(5, 7) + (+b.getAttribute("data-n")); if (m < 1) { m = 12; y--; } if (m > 12) { m = 1; y++; } view = y + "-" + ("0" + m).slice(-2); paint(); }
+        else if (b.classList.contains("kald")) pick(b.getAttribute("data-d"));
+        else if (b.classList.contains("kalt")) pick(today);
+        else if (b.classList.contains("kalx")) close();
+      });
+      setTimeout(function () { document.addEventListener("click", away, true); document.addEventListener("keydown", esc, true); }, 0);
+    }
     dt.addEventListener("click", function (e) {
-      if (e.target.closest && e.target.closest(".asb")) { e.stopPropagation(); setAsOf(""); draw(D, false); return; }
-      try { inp.showPicker(); } catch (x) { inp.style.pointerEvents = "auto"; inp.focus(); inp.click(); }
+      if (e.target.closest && e.target.closest(".asb")) { e.stopPropagation(); close(); setAsOf(""); draw(D, false); return; }
+      if (pop) close(); else open();
     });
     if (as) {
       var bk = document.createElement("span"); bk.className = "asb"; bk.textContent = "Back to today";
