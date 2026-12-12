@@ -36,6 +36,108 @@
   // Power BI works out "today" when the page is viewed, so the site does the same (Lagos time)
   function withToday(mh) { return mh.replace(/^\{"t":"\d{4}-\d{2}-\d{2}"/, '{"t":"' + lagosToday() + '"'); }
 
+  // ---- Viewing the scorecard as at a past date (the calendar on the date in the page header) ----
+  // A month counts once it has ended on or before the chosen date, so 31 Oct shows scores to October and
+  // October against September. Each month's SCORES, Actual Calc and Expected Calc columns give the YTD score,
+  // rating, movement, trend and every score bar as they stood then. Path progress, gate scores and write ups
+  // exist only as today's values, so they stay current.
+  var AS_KEY = "sc-asof";
+  // the mobile design hides the header date; it comes back as one line under the pillar chips so it can be tapped
+  var CAL_CSS = ".mhm header.tb .dt{display:flex !important;width:100%;align-items:center;justify-content:flex-end;gap:.5em;text-align:right;font-size:.95em;margin-top:.5em}.mhm header.tb .dt b{display:inline;font-size:1em}";
+  function asOfDate() { try { var v = sessionStorage.getItem(AS_KEY) || ""; return /^\d{4}-\d{2}-\d{2}$/.test(v) && v < lagosToday() ? v : ""; } catch (e) { return ""; } }
+  function setAsOf(v) { try { if (v) sessionStorage.setItem(AS_KEY, v); else sessionStorage.removeItem(AS_KEY); } catch (e) {} }
+  function monthEnd(y, m) { return new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10); }   // m is 1..12
+  function obj(t) { return (0, eval)("(" + t + ")"); }
+  function r2(v) { return Math.round((v + (v >= 0 ? 1e-9 : -1e-9)) * 100) / 100; }
+  function band(y) { return y == null ? "" : y >= 5 - 1e-9 ? "Fully Accomplished" : y >= 4 ? "Met Expectations" : y >= 3 ? "Below Expectations" : y >= 2 ? "Underperformed" : "Limited Progress"; }
+  function scoredMonths(M) { var u = {}; M.forEach(function (m) { if (m[2] > 0) u[m[1]] = 1; }); return Object.keys(u).map(Number).sort(function (a, b) { return a - b; }); }
+  function firstMonthEnd(mh) { try { var o = obj(mh), ks = scoredMonths(o.M); return ks.length ? monthEnd(+o.t.slice(0, 4), ks[0]) : ""; } catch (e) { return ""; } }
+  function rollBack(o, X, mv, combined) {
+    o.M = o.M.filter(function (m) { return m[1] <= X; });
+    var LM = mv[0], PM = mv[1], at = {};
+    o.M.forEach(function (m) { var k = m[0] + "|" + m[1]; if (!(k in at)) at[k] = { s: m[2], a: m[3], e: m[4] }; });
+    var has = {}; o.M.forEach(function (m) { if (m[2] != null || m[3] != null) has[m[0]] = 1; });
+    var act = function (a) { return String(a[3] || "").toUpperCase() === "ACTIVE" && String(a[4] || "").toUpperCase() !== "YES"; };
+    o.I.forEach(function (a) {
+      var r = a[0], v = LM != null ? at[r + "|" + LM] : null;
+      a.E0 = a[6];
+      if (has[r]) { if (v) { a[5] = v.a; a[6] = v.e; a[8] = v.s; } else { a[5] = null; a[6] = null; a[8] = null; } }
+      else if (a[8] != null) {   // a programme row: its YTD score comes from its sub initiatives, as in the workbook
+        var n = 0, d = 0, k = 0;
+        o.I.forEach(function (b) { if (b[0] !== r && b[0].slice(0, 5) === r && act(b)) { var w = at[b[0] + "|" + LM]; if (w) { n += w.a || 0; d += w.e || 0; k++; } } });
+        if (k && d) a[8] = 5 * n / d; else if (a[8] != null && LM != null) a[8] = null;
+      }
+      var lm = LM != null && at[r + "|" + LM] ? at[r + "|" + LM].s : null, pm = PM != null && at[r + "|" + PM] ? at[r + "|" + PM].s : null;
+      a[12] = lm; a[13] = pm;
+      if (a[11] !== "Closed") a[11] = !(pm > 0) ? "Flat" : (function (d) { return d > 0 ? "Improved" : d < 0 ? "Declined" : "Flat"; })(r2((lm || 0) - pm));
+      var hb = a[10] || "";
+      if (hb === "") { if (combined && a[8] != null) a[10] = band(a[8]); }
+      else if (hb !== "Closed" && String(a[4] || "").toUpperCase() !== "YES") a[10] = band(a[8]);
+    });
+    return o;
+  }
+  // returns the data for the engine: text as it is today, or objects rolled back to the chosen date
+  function prepare(d) {
+    var as = asOfDate(); window.__mhAsOf = !!as;
+    if (!as) return { mh: withToday(d.mh), sd: d.sd };
+    var o = obj(d.mh), s = obj(d.sd), y = +as.slice(0, 4), X = 0;
+    for (var m = 1; m <= 12; m++) if (monthEnd(y, m) <= as) X = m;
+    var ks = scoredMonths(o.M).filter(function (m) { return m <= X; });
+    var mv = [ks.length ? ks[ks.length - 1] : null, ks.length > 1 ? ks[ks.length - 2] : null];
+    o.t = as; s.t = as;
+    window.__mhAsD = rollBack(o, X, mv, false); window.__mhAsSD = rollBack(s, X, mv, true);
+    return { mh: "window.__mhAsD", sd: "window.__mhAsSD" };
+  }
+  // the calendar: tap the date in the header, pick a day; "Back to today" returns to the live figures
+  function calendar(d) {
+    var top = root(); if (!top) return;
+    var dt = top.querySelector("section.on .dt");
+    if (!dt) {   // drill pages have no header date: while viewing the past they carry an "As at" tag with the way back
+      var as0 = asOfDate(), hd = top.querySelector("section.on header .tt h1") || top.querySelector("section.on header .tt");
+      if (!as0 || !hd || hd.querySelector(".asp")) return;
+      var tg = document.createElement("span"); tg.className = "asp";
+      var p = as0.split("-"), MNS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+      tg.innerHTML = "As at " + (+p[2]) + " " + MNS[+p[1] - 1] + " " + p[0] + " <b>Back to today</b>";
+      tg.style.cssText = "display:inline-block;margin-left:.8em;padding:.1em .3em .1em .7em;border-radius:1em;background:#FDEBE2;color:#C4501F;font-weight:600;font-size:max(.38em,12px);line-height:1.5;cursor:pointer;white-space:nowrap;vertical-align:middle;letter-spacing:0";
+      tg.querySelector("b").style.cssText = "margin-left:.5em;padding:.1em .6em;border-radius:1em;background:#EF6C35;color:#fff";
+      tg.addEventListener("click", function (e) { e.stopPropagation(); setAsOf(""); draw(D, false); });
+      hd.appendChild(tg);
+      if (hd.tagName === "H1" && hd.scrollWidth > hd.clientWidth + 1) {   // a long title cuts the tag off: it goes on the breadcrumb line
+        var crumbs = [].filter.call(top.querySelectorAll("section.on header *"), function (e) { return !e.children.length && /^Executive Scorecard/.test(e.textContent); });
+        if (crumbs[0]) { tg.style.fontSize = ".85em"; crumbs[0].appendChild(tg); }
+      }
+      return;
+    }
+    if (dt.getAttribute("data-cal")) return;
+    dt.setAttribute("data-cal", "1");
+    var as = asOfDate(), today = lagosToday();
+    dt.style.cursor = "pointer"; dt.style.position = "relative"; dt.title = "Choose a date to see the scorecard as it was then";
+    var ic = document.createElement("span");
+    ic.innerHTML = "<svg viewBox='0 0 24 24' width='1em' height='1em' fill='none' stroke='currentColor' stroke-width='2' style='vertical-align:-.12em;margin-left:.4em'><rect x='3' y='5' width='18' height='16' rx='2'/><path d='M3 10h18M8 3v4M16 3v4'/></svg>";
+    dt.insertBefore(ic, dt.querySelector("b"));
+    var inp = document.createElement("input");
+    inp.type = "date"; inp.min = firstMonthEnd(d.mh) || (today.slice(0, 4) + "-01-31"); inp.max = today; inp.value = as || today;
+    inp.setAttribute("aria-label", "Scorecard date");
+    inp.style.cssText = "position:absolute;right:0;bottom:0;width:1px;height:1px;opacity:0;border:0;padding:0;pointer-events:none";
+    dt.appendChild(inp);
+    inp.addEventListener("change", function () {
+      var v = inp.value; if (!v) return;
+      if (v > today) v = today; if (inp.min && v < inp.min) v = inp.min;
+      setAsOf(v >= today ? "" : v); if (window.__gceSave) window.__gceSave(); draw(D, false);
+    });
+    dt.addEventListener("click", function (e) {
+      if (e.target.closest && e.target.closest(".asb")) { e.stopPropagation(); setAsOf(""); draw(D, false); return; }
+      try { inp.showPicker(); } catch (x) { inp.style.pointerEvents = "auto"; inp.focus(); inp.click(); }
+    });
+    if (as) {
+      var bk = document.createElement("span"); bk.className = "asb"; bk.textContent = "Back to today";
+      bk.style.cssText = "display:inline-block;margin-left:.6em;padding:.15em .7em;border-radius:1em;background:#EF6C35;color:#fff;font-weight:600;font-size:.85em;cursor:pointer";
+      dt.querySelector("b").appendChild(bk);
+    }
+  }
+  // the engine redraws its own header on every click, so the calendar is put back after each one
+  new MutationObserver(function () { if (D) calendar(D); }).observe(pg, { childList: true, subtree: true });
+
   // Where the viewer is (pillar, executive, open page, open initiative, toggles) lives in window[K].
   // It is saved for this browser tab, so a refresh, a site update or a Desktop / Mobile switch comes back to the same place.
   var KEY = "sc-state", saved = "";
@@ -55,19 +157,20 @@
     D = d;
     var keep = [];
     if (first) {
-      var st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
+      var st = document.createElement("style"); st.textContent = css + CAL_CSS; document.head.appendChild(st);
       var k = readSaved();
       if (k && k.s) { window[K] = k.s; if (k.view === VIEW) keep = k.sc || []; }
     } else keep = scrolls();
     // a new copy is built beside the old one; the engine keeps its place from window[K] and removes the old copy itself
     pg.insertAdjacentHTML("beforeend", markup);
-    var data = withToday(d.mh);
+    var data = prepare(d);
     scripts.forEach(function (code, i) {
-      if (i === 0) code = code.replace("__MH_SD__", function () { return d.sd; }).replace("__MH_DATA__", function () { return data; });
+      if (i === 0) code = code.replace("__MH_SD__", function () { return data.sd; }).replace("__MH_DATA__", function () { return data.mh; });
       try { (0, eval)(code); } catch (e) { console.error(e); }
     });
     window.__gmS = window[K];
     putScrolls(keep);
+    calendar(d);
     requestAnimationFrame(function () { putScrolls(keep); });
     if (first) {
       setInterval(save, 500);
