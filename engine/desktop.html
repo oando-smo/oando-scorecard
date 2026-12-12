@@ -79,7 +79,7 @@ function pchips(){var L=pillarsFor(S.e);return "<div class='chips'>"+lnk('p','',
 function overview(){
 var isEx=!!S.e,pk=S.p,rows=F({p:pk,e:S.e}),SR=rows.filter(sr),nT=SR.length;
 var y=ytd(rows),pth=prog(rows),d=dl(rows);
-var dTx=d>0?"<span class='dl up'>▲ "+f2(d)+' vs '+blS+'</span>':d<0?"<span class='dl dn'>▼ "+f2(Math.abs(d))+' vs '+blS+'</span>':"<span class='dl fl'>– flat vs "+blS+'</span>';
+var dTx=d>0?"<span class='dl up'>▲ "+f2(d)+' '+curS+' vs '+blS+'</span>':d<0?"<span class='dl dn'>▼ "+f2(Math.abs(d))+' '+curS+' vs '+blS+'</span>':"<span class='dl fl'>– flat "+curS+" vs "+blS+'</span>';
 var tr0=trend(rows);var mk=Math.max(0,Math.min(100,(nz(y)-1)/4*100));
 var c=hcounts(SR);
 var tiles="<div class='ht'>"+HB.map(function(h,i){return '<div>'+(c[i]>0?lnk('g','H',h[0],'tlk',''):'')+"<p><i class='h"+(i+1)+"'></i><span class='d'>"+h[1].charAt(0).toUpperCase()+h[1].slice(1)+"</span><span class='m'>"+h[2]+'</span></p><b>'+c[i]+'</b></div>';}).join('')+"<div class='tot'><p><span class='d'>Total active</span><span class='m'>Total</span></p><b>"+nT+'</b></div></div>';
