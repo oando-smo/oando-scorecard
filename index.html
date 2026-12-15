@@ -114,13 +114,8 @@
 
 <script>
   // The report runs from this site's app.html, which reads the scorecard engine (engine/) and figures (data/) from this site.
-  // Add ?src=powerbi to the address to open the old Power BI report instead.
-  var PBI = "https://app.powerbi.com/reportEmbed?reportId=9e13d13a-4d49-4e5d-bfec-ecefa5ce1fe9&autoAuth=true&ctid=a3329a53-02fd-4abb-94cd-6d1b954419f6&filterPaneEnabled=false&navContentPaneEnabled=false";
-  var PBI_PAGES = { desktop: "f53aa1188d01355548ce", mobile: "e1ae4ecf0015a6108e07" };
-  var SRC = "native";
-  try { if (new URLSearchParams(location.search).get("src") === "powerbi") SRC = "powerbi"; } catch (e) {}
   var FORCE = "";      // "" = pick by device, or "desktop" / "mobile"
-  function urlFor(view) { return SRC === "native" ? "app.html?view=" + view : PBI + "&pageName=" + PBI_PAGES[view]; }
+  function urlFor(view) { return "app.html?view=" + view; }
 
   function get(store, k) { try { return window[store].getItem(k); } catch (e) { return null; } }
   function put(store, k, v) { try { if (v === null) window[store].removeItem(k); else window[store].setItem(k, v); } catch (e) {} }
@@ -254,8 +249,8 @@
     var n = 0;
     (function poll() {
       var ok = false;
-      try { var w = el.contentWindow; ok = SRC !== "native" || !!(w && w.__gmS && w.document.querySelector("section.on")); } catch (e) { ok = true; }
-      if (ok || ++n > 60) { setTimeout(done, SRC === "native" ? 150 : 8000); return; }
+      try { var w = el.contentWindow; ok = !!(w && w.__gmS && w.document.querySelector("section.on")); } catch (e) { ok = true; }
+      if (ok || ++n > 60) { setTimeout(done, 150); return; }
       setTimeout(poll, 250);
     })();
   }
@@ -314,7 +309,7 @@
     }).catch(function () { return false; });
   }
   function verCheck() {
-    if (document.hidden || verBusy || SRC !== "native") return;
+    if (document.hidden || verBusy) return;
     verBusy = true;
     Promise.all(VER_FILES.map(verOne)).then(function (ch) {
       verBusy = false;
