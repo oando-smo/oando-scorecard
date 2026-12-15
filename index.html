@@ -136,6 +136,18 @@
   var AUTH_PAGES = { desktop: "f53aa1188d01355548ce", mobile: "e1ae4ecf0015a6108e07" };
   var OUT = SIGN + "-out";   // set by Sign out: the device stays signed out, even after a refresh, until Sign in is tapped
   function user() { var u = null; try { u = JSON.parse(get("localStorage", SIGN) || "null"); } catch (e) {} return u && u.at ? u : null; }
+  // ---- key: the figures on GitHub are encrypted. The key is in a hidden measure of the DASHBOARD Power BI model, and the
+  // report's master visual posts it to this site (and only this site) when the report draws for a signed in viewer.
+  // So only people the report is shared with get the key. It is kept on the device until Sign out.
+  var KEYK = "sc-key", ENC = false, pendingKey = "";
+  var KEY_OK = /^[A-Za-z0-9_-]{43}$/;
+  function key() { return get("localStorage", KEYK) || ""; }
+  function ready() { return !ENC || !!key() || !!pendingKey; }
+  // a key in the address (#k=...) is taken too, then removed from the address
+  (function () {
+    var m = /[#&]k=([A-Za-z0-9_-]{43})/.exec(location.hash || "");
+    if (m) { put("localStorage", KEYK, m[1]); try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {} }
+  })();
 
   // ---- view: phones get the mobile view, tablets, foldables and computers get desktop
   var FOLD = /SM-F9\d\d|Galaxy Z Fold|Pixel Fold|Surface Duo|iPhone Duo/i;
@@ -355,6 +367,8 @@
   function signedIn() {
     if (started || !pbi || gate.classList.contains("done")) return;
     if (get("localStorage", OUT) && !touched) return;
+    if (!ready()) return;   // the report has drawn but its key has not arrived yet
+    if (pendingKey) { put("localStorage", KEYK, pendingKey); pendingKey = ""; }
     put("localStorage", OUT, null);
     put("localStorage", SIGN, JSON.stringify({ at: Date.now() }));
     clearTimeout(revealT); gate.classList.remove("wait"); gate.classList.add("done");
@@ -362,8 +376,9 @@
   }
   window.addEventListener("message", function (e) {
     var d = e.data;
-    if (started || !pbi || !d || d.gce !== "page" || !inside(pbi.contentWindow, e.source, 0)) return;
-    signedIn();
+    if (started || !pbi || !d || !inside(pbi.contentWindow, e.source, 0)) return;
+    if (d.gce === "key" && KEY_OK.test(d.k || "")) { pendingKey = d.k; signedIn(); return; }
+    if (d.gce === "page") signedIn();
   });
   // the report has drawn when its visual frames appear; two readings in a row so a passing frame does not count
   var seen = 0;
@@ -393,6 +408,7 @@
   document.getElementById("siBtn").onclick = function () { touched = true; signedIn(); };
   document.getElementById("out").onclick = function () {
     put("localStorage", SIGN, null);
+    put("localStorage", KEYK, null); pendingKey = "";
     put("localStorage", OUT, "1");
     menu.classList.remove("show");
     for (var v in frames) { frames[v].el.remove(); if (frames[v].next) frames[v].next.remove(); }
@@ -400,13 +416,25 @@
     showSignedOut();
   };
 
+  // app.html calls this when the key is missing or no longer opens the files (the key was changed): sign in again
+  window.__scLocked = function () {
+    if (!started) return;
+    put("localStorage", KEYK, null); put("localStorage", SIGN, null); pendingKey = "";
+    for (var v in frames) { frames[v].el.remove(); if (frames[v].next) frames[v].next.remove(); }
+    frames = {}; started = false; markBar(); loadMsg.classList.remove("show");
+    askSignIn(true);
+  };
+
   // installable as an app on phones (Add to home screen / Install); the worker caches nothing
   if ("serviceWorker" in navigator) { try { navigator.serviceWorker.register("sw.js"); } catch (e) {} }
 
   layout();
-  detectView().then(function (v) {
+  var encCheck = fetch("data/scorecard.txt.enc?t=" + Date.now(), { method: "HEAD", cache: "no-store" })
+    .then(function (r) { ENC = r.status !== 404; }, function () { ENC = true; });
+  Promise.all([detectView(), encCheck]).then(function (r) {
+    var v = r[0];
     VIEW = v; markBar();
-    if (user()) { put("localStorage", SIGN, JSON.stringify({ at: Date.now() })); start(); }
+    if (user() && ready()) { put("localStorage", SIGN, JSON.stringify({ at: Date.now() })); start(); }
     else if (get("localStorage", OUT)) showSignedOut();
     else askSignIn(true);
   });

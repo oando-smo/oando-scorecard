@@ -17,8 +17,9 @@
 (function () {
   // The scorecard design (engine/desktop.html, engine/mobile.html) is the output of MASTER HTML Desktop and
   // MASTER HTML Mobile in the DASHBOARD Power BI model, with the two data blocks taken out and kept in data/:
-  //   data/scorecard.txt  = [MH Data]         (initiatives, gates, monthly scores, executives)
-  //   data/detailed.txt   = the 77 detailed initiatives used by the Detailed view toggle
+  //   data/scorecard.txt.enc  = [MH Data]         (initiatives, gates, monthly scores, executives)
+  //   data/detailed.txt.enc   = the 77 detailed initiatives used by the Detailed view toggle
+  // Both are encrypted; see fetchData below.
   // The page joins them back together in the browser, exactly as Power BI does.
   var q = new URLSearchParams(location.search), VIEW = q.get("view") === "mobile" ? "mobile" : "desktop";
   var pg = document.getElementById("pg");
@@ -209,7 +210,31 @@
   function scrolls() { var r = [], top = root(); if (!top) return r; var all = top.querySelectorAll("*"); for (var i = 0; i < all.length; i++) if (all[i].scrollTop > 0 || all[i].scrollLeft > 0) r.push([pathOf(all[i], top), all[i].scrollTop, all[i].scrollLeft]); if (top.scrollTop > 0) r.push([[], top.scrollTop, 0]); return r; }
   function putScrolls(k) { var top = root(); if (!top) return; k.forEach(function (x) { var el = top; for (var i = 0; i < x[0].length && el; i++) el = el.children[x[0][i]]; if (el) { el.scrollTop = x[1]; el.scrollLeft = x[2]; } }); }
 
-  function fetchData() { return Promise.all([txt("data/scorecard.txt"), txt("data/detailed.txt")]).then(function (r) { return { mh: r[0], sd: r[1] }; }); }
+  // ---- The figures are stored encrypted on GitHub (scripts/vault.py). The key reaches this browser only through the
+  // Power BI sign in (index.html), is kept in localStorage "sc-key" and is removed by Sign out.
+  var KEYK = "sc-key", keyS = "", keyP = null;
+  function b64(s) { s = s.replace(/-/g, "+").replace(/_/g, "/").replace(/\s/g, ""); while (s.length % 4) s += "="; var b = atob(s), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
+  function cryptoKey() {
+    var k = ""; try { k = localStorage.getItem(KEYK) || ""; } catch (e) {}
+    if (!k) return Promise.reject(new Error("no key"));
+    if (k !== keyS) { keyS = k; keyP = crypto.subtle.importKey("raw", b64(k), "AES-GCM", false, ["decrypt"]); }
+    return keyP;
+  }
+  // the key is missing or no longer opens the files (it was changed): send the viewer back to the sign in
+  function locked() { try { if (parent !== window && parent.__scLocked) parent.__scLocked(); } catch (e) {} }
+  function sealed(u) {
+    return fetch(u + ".enc?t=" + Date.now(), { cache: "no-store" }).then(function (r) {
+      if (r.status === 404) return txt(u);   // not encrypted yet
+      if (!r.ok) throw new Error(u + ".enc " + r.status);
+      return r.text().then(function (t) {
+        if (t.slice(0, 5) !== "SCV1.") throw new Error(u + ".enc not recognised");
+        var raw = b64(t.slice(5));
+        return cryptoKey().then(function (k) { return crypto.subtle.decrypt({ name: "AES-GCM", iv: raw.subarray(0, 12) }, k, raw.subarray(12)); })
+          .then(function (pt) { return new TextDecoder().decode(pt); }, function (e) { locked(); throw e; });
+      });
+    });
+  }
+  function fetchData() { return Promise.all([sealed("data/scorecard.txt"), sealed("data/detailed.txt")]).then(function (r) { return { mh: r[0], sd: r[1] }; }); }
   function sig(d) { return d.mh.length + ":" + d.sd.length + ":" + d.mh + d.sd + "@" + lagosToday(); }
 
   Promise.all([txt("engine/" + VIEW + ".html"), fetchData()]).then(function (r) {
