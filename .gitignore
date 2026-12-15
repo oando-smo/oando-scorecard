@@ -1,0 +1,7 @@
+# Plain scorecard figures never go to GitHub; only their encrypted .enc copies do (scripts/vault.py).
+data/scorecard.txt
+data/detailed.txt
+data/excel/**/*.json
+!data/excel/_fp.json
+data/.vault-opened
+__pycache__/

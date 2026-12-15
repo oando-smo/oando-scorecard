@@ -4,6 +4,8 @@ name: Receive scorecard Excel data
 # (event type excel-sheet) when Re-Oando_2026_Scorecard_Engine_modified.xlsx is saved. Each event carries one
 # chunk; the receive job saves it, and the build job rebuilds data/scorecard.txt and data/detailed.txt the way
 # the DASHBOARD Power BI model does. The site picks the new figures up within a minute, without a reload.
+# Every data file except the two fingerprints is stored encrypted (scripts/vault.py, key in the SCORECARD_KEY
+# secret): each job decrypts, works on the plain files, then encrypts again, so plain figures never reach git.
 # The daily run at 00:05 Lagos time rebuilds once a day, so month on month labels move on with the calendar.
 
 on:
@@ -23,14 +25,22 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q cryptography
       - name: Store and save this chunk
+        env:
+          SCORECARD_KEY: ${{ secrets.SCORECARD_KEY }}
         run: |
           git config user.name "Scorecard bot"
           git config user.email "actions@users.noreply.github.com"
           for i in $(seq 1 30); do
             git fetch -q origin main && git reset -q --hard origin/main
+            python3 -I scripts/vault.py open
             python3 -I scripts/excel_sync.py store
-            git add -A data/excel
+            python3 -I scripts/vault.py seal
+            git add -A data
             git diff --cached --quiet && exit 0
             git commit -q -m "Excel chunk received"
             git push -q origin HEAD:main && exit 0
@@ -48,16 +58,24 @@ jobs:
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q cryptography
       - name: Build the scorecard data, then save
+        env:
+          SCORECARD_KEY: ${{ secrets.SCORECARD_KEY }}
         run: |
           git config user.name "Scorecard bot"
           git config user.email "actions@users.noreply.github.com"
           for i in $(seq 1 30); do
             git fetch -q origin main && git reset -q --hard origin/main
+            python3 -I scripts/vault.py open
             python3 -I scripts/excel_sync.py assemble
             python3 -I scripts/excel_sync.py fps
             python3 -I scripts/build_data.py
-            git add -A data/excel data/scorecard.txt data/detailed.txt
+            python3 -I scripts/vault.py seal
+            git add -A data
             git diff --cached --quiet && exit 0
             git commit -q -m "Scorecard data $(date -u +%Y-%m-%d\ %H:%M) UTC"
             git push -q origin HEAD:main && exit 0
