@@ -110,7 +110,7 @@ def build(init_rows, gate_rows, cal_months, today, movers=None, combined=False):
         scored = [c["m"] for c in cal if c["s"] is not None and c["s"] > 0]
         latest = max(scored) if scored else None
         prev = max([m for m in scored if latest is not None and m < latest], default=None)
-        live = 0 if (latest is not None and today.month > latest) else 1
+        live = 0   # always the latest scored month against the scored month before it, whatever today's month is
         movers = (latest, prev, live)
     latest, prev, live = movers
     score_at = {}
